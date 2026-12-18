@@ -10,4 +10,4 @@ trading. Real-money trading is an explicit, separate, later phase — not a defa
 See [`PROJECT_SPEC.md`](./PROJECT_SPEC.md) for the full design: goals, guiding principles,
 architecture, build phases, and open decisions still to be made.
 
-**Status:** spec written, build not yet started.
+**Status:** Phase 0 (scaffold) complete - repo layout, config, CLI skeleton in place; no real logic yet.
