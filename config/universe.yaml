@@ -1,6 +1,10 @@
-# Symbol universe is an open decision (PROJECT_SPEC.md section 9, item 6) - not yet made.
-# Replace this placeholder once symbols are chosen.
-symbols: []
-# symbols:
-#   - SPY
-#   - AAPL
+symbols:
+  - SPY
+  - QQQ
+  - IWM
+  - EFA
+  - EEM
+  - TLT
+  - IEF
+  - GLD
+  - DBC

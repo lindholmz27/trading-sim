@@ -19,6 +19,31 @@ def _cmd_backtest(args):
     return 0
 
 
+def _cmd_walkforward(args):
+    from .runner import run_walkforward
+
+    result = run_walkforward(
+        args.strategy, args.start, args.end, getattr(args, "oos_start", None),
+        num_windows=args.windows,
+    )
+    print(f"run_id={result['run_id']} result_note_path={result['result_note_path']}")
+    return 0
+
+
+def _cmd_sensitivity(args):
+    from .runner import run_sensitivity
+
+    run_sensitivity(args.strategy, args.start, args.end, getattr(args, "oos_start", None))
+    return 0
+
+
+def _cmd_cost_stress(args):
+    from .runner import run_cost_stress
+
+    run_cost_stress(args.strategy, args.start, args.end, getattr(args, "oos_start", None))
+    return 0
+
+
 def _cmd_report(args):
     from .runner import report_run
 
@@ -39,10 +64,13 @@ def _cmd_vault_sync(args):
 
 
 def _cmd_data_fetch(args):
-    from .runner import data_fetch_report
+    from datetime import datetime, timezone
+
+    from .runner import fetch_data
 
     symbols = args.symbols.split(",")
-    report = data_fetch_report(symbols, args.timeframe)
+    end = args.end or datetime.now(timezone.utc).date().isoformat()
+    report = fetch_data(symbols, args.timeframe, args.start, end)
     for symbol, info in report.items():
         print(f"{symbol}: {info}")
     return 0
@@ -60,16 +88,34 @@ def main(argv=None) -> int:
     fetch.add_argument("--end")
     fetch.set_defaults(handler=_cmd_data_fetch, path="data fetch")
 
-    for name in ("backtest", "walkforward"):
-        run = commands.add_parser(name)
-        run.add_argument("--strategy", required=True)
-        run.add_argument("--start", required=True)
-        run.add_argument("--end", required=True)
-        run.add_argument("--oos-start")
-        if name == "backtest":
-            run.set_defaults(handler=_cmd_backtest, path=name)
-        else:
-            run.set_defaults(handler=_placeholder, path=name)
+    backtest = commands.add_parser("backtest")
+    backtest.add_argument("--strategy", required=True)
+    backtest.add_argument("--start", required=True)
+    backtest.add_argument("--end", required=True)
+    backtest.add_argument("--oos-start")
+    backtest.set_defaults(handler=_cmd_backtest, path="backtest")
+
+    walkforward = commands.add_parser("walkforward")
+    walkforward.add_argument("--strategy", required=True)
+    walkforward.add_argument("--start", required=True)
+    walkforward.add_argument("--end", required=True)
+    walkforward.add_argument("--oos-start")
+    walkforward.add_argument("--windows", type=int, default=5)
+    walkforward.set_defaults(handler=_cmd_walkforward, path="walkforward")
+
+    sensitivity = commands.add_parser("sensitivity")
+    sensitivity.add_argument("--strategy", required=True)
+    sensitivity.add_argument("--start", required=True)
+    sensitivity.add_argument("--end", required=True)
+    sensitivity.add_argument("--oos-start")
+    sensitivity.set_defaults(handler=_cmd_sensitivity, path="sensitivity")
+
+    cost_stress = commands.add_parser("cost-stress")
+    cost_stress.add_argument("--strategy", required=True)
+    cost_stress.add_argument("--start", required=True)
+    cost_stress.add_argument("--end", required=True)
+    cost_stress.add_argument("--oos-start")
+    cost_stress.set_defaults(handler=_cmd_cost_stress, path="cost-stress")
 
     paper = commands.add_parser("paper").add_subparsers(required=True)
     start = paper.add_parser("start")
