@@ -1,4 +1,4 @@
- # Spec Addendum: Historical Data Store + Machine Learning Phase
+# Spec Addendum: Historical Data Store + Machine Learning Phase
 
 > Companion to `PROJECT_SPEC.md`. Hand both files to Claude Code.
 > **Build order:** finish PROJECT_SPEC Phases 0–3 (scaffold, vault, backtester, real data) first. The ML phase depends on the engine, cost model and data store; without them ML results can't be trusted.
@@ -11,16 +11,21 @@
 ### A1. Location and config
 - All market data lives **outside the repo and outside the Obsidian vault**, in one folder set by `data_dir:` in `config/settings.yaml`. **ASK:** location and drive.
 - Never commit data to Git. Never write raw data into the vault.
+- **Free sources only** (user decision). Sources and adapters are defined in PROJECT_SPEC section 5.1: Alpaca (primary, 2016+ minute bars and quotes), Tiingo and Stooq (long daily history), Cboe VIX, FRED, SEC EDGAR Form 25 delistings.
 
 ### A2. Layout
 ```
 <data_dir>/
-├── bars_1d/<SYMBOL>/<YEAR>.parquet     # daily, adjusted + unadjusted columns
-├── bars_1m/<SYMBOL>/<YEAR>.parquet     # minute bars, regular session flagged
-├── quotes/...                          # optional, later
+├── bars_1d/<SOURCE>/<SYMBOL>.parquet   # daily, raw prices; source = alpaca | tiingo | stooq
+├── bars_1m/<SYMBOL>/<YEAR>.parquet     # minute bars (Alpaca SIP, 2016+), regular session flagged
+├── quotes/<SYMBOL>/<YEAR>.parquet      # Alpaca SIP quotes, only for symbols actually traded
+├── context/
+│   ├── vix.parquet                     # Cboe
+│   └── fred/<SERIES>.parquet           # DTB3, DFF, DGS10, DGS2, T10Y2Y
 ├── reference/
-│   ├── symbols.parquet                 # incl. delisted, listing/delisting dates
-│   ├── corporate_actions.parquet       # splits, dividends
+│   ├── symbols.parquet                 # incl. inactive/delisted where available
+│   ├── delistings_edgar.parquet        # SEC Form 25: ticker, CIK, date
+│   ├── corporate_actions.parquet       # splits, dividends (factors)
 │   └── calendar.parquet                # trading days, early closes
 ├── features/<feature_set_version>/...  # Part B, derived, rebuildable
 └── manifest.json                       # provider, download date, ranges, checksums
@@ -38,6 +43,12 @@
 ### A4. Reproducibility
 - Every backtest and model run records the manifest version it used. If a provider revises history, re-downloads go to a new version; old runs stay reproducible.
 
+### A5. Free-data limits to design around
+- **Minute data starts in 2016.** Intraday tests and models cover 2016 → today (includes 2018, 2020, 2022 stress periods; excludes 2008). Daily ETF tests can use Tiingo/Stooq back to the 1990s.
+- **Delisted stocks are partial.** Stock-level results are labeled `survivorship: partial` (see PROJECT_SPEC 5.1). Stock-level ML is deferred until the nightly archive has grown or delisted coverage is verified.
+- **Rate limits:** all downloaders throttle, retry with backoff, resume where they stopped, and never re-download stored data.
+- **Cross-source check:** for every ETF, compare daily closes across Alpaca, Tiingo and Stooq; flag differences beyond a small tolerance (after matching adjustment settings).
+
 ---
 
 ## Part B: Machine Learning Phase
@@ -53,7 +64,7 @@ Financial data is extremely noisy and the history is short by ML standards. Publ
 - **Leakage is the #1 enemy.** Any feature that uses information from after the decision time invalidates the model. Enforce structurally, test explicitly (B6).
 - **Simple before complex.** Every model must beat (a) the rule strategy it filters, and (b) a regularized linear/logistic baseline, out-of-sample and after costs. Otherwise it's rejected.
 - **Count every trial.** Every feature set, hyperparameter search and model variant is logged. Overfitting statistics (Deflated Sharpe, PBO) use that count.
-- **Locked final holdout.** The most recent period (default: last 18–24 months) is never touched during development. It's used once per model family, at the end. Using it twice means it's no longer a holdout.
+- **Locked final holdout.** The most recent period (default: last 12–18 months, kept shorter because free minute history starts in 2016) is never touched during development. It's used once per model family, at the end. Using it twice means it's no longer a holdout.
 - **Interpretability required.** Every model ships with feature importance (computed out-of-sample) and a plain-English model card in the vault.
 
 ### B2. Architecture
@@ -133,10 +144,11 @@ Then the same paper-trading gate as every other strategy (PROJECT_SPEC 6).
 - **ML-0:** Data store (Part A) + quality checks.
 - **ML-1:** Feature pipeline with point-in-time enforcement + tests. Labels (meta, triple-barrier, fixed horizon).
 - **ML-2:** Validation framework (purged walk-forward, CPCV, embargo) + leakage tests (B6). Prove it on a synthetic dataset with a known signal, and a pure-noise dataset where it must find nothing.
-- **ML-3:** First real model: meta-labeling on the best-surviving vault rule strategy, logistic baseline → gradient boosting.
+- **ML-3:** First real model: meta-labeling on the best-surviving **ETF** rule strategy, logistic baseline → gradient boosting.
 - **ML-4:** MLStrategy wrapper, full engine backtest with costs, model registry, model cards in vault.
-- **ML-5:** Direct-prediction track (e.g. intraday market direction for liquid ETFs) using the same pipeline.
+- **ML-5:** Direct-prediction track: intraday direction for liquid ETFs (SPY, QQQ, IWM, etc.) on 2016+ minute data, using the same pipeline.
 - **ML-6:** Paper trading with monitoring (B9).
+- **ML-7 (deferred):** Stock-level models, only after delisted coverage is verified or the nightly archive has enough history.
 
 At the end of each phase, summarize results and wait for the user's go-ahead.
 
@@ -145,5 +157,5 @@ At the end of each phase, summarize results and wait for the user's go-ahead.
 2. Libraries: default proposal is scikit-learn + LightGBM + an existing purged-CV implementation or a small custom one. OK?
 3. First ML target: meta-labeling which vault strategy? (Pick after Phase 2–3 backtests show which rules survive.)
 4. Retraining frequency.
-5. Length of the locked holdout period.
-6. Data budget for the history ML needs (see vault: Data and Broker Options by Budget).
+5. Length of the locked holdout period (default 12–18 months).
+6. ~~Data budget~~ **Decided:** free data only (see vault: Free Data Plan).
