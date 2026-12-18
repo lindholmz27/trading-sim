@@ -66,6 +66,12 @@ A suggestion for building and learning, not a prediction of what will make money
 
 **Rules:** [[US Trading Rules to Know]] · [[Retail Day Trading Evidence]]
 
+## Infrastructure (open decisions)
+[[Data and Broker Options by Budget]] · [[Brokers with APIs]] · [[Market Data Providers]] · [[Paper Trading Realism]]
+
+## Execution & costs
+[[Cost Model for the Engine]] · [[Fees and Regulatory Costs]] · [[Spreads Slippage and Market Impact]] · [[Auctions and Order Timing]] · [[Market Structure Changes to Watch]]
+
 ## Evidence ratings (field `evidence:` in strategy notes)
 - **strong**: replicated independently, across markets or time periods
 - **moderate**: credible research, limited independent replication or post-publication data
