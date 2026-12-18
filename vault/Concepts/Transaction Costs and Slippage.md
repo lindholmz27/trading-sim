@@ -29,6 +29,8 @@ The index ETF opening range breakout ([[ORB Index ETF]]) was independently repli
 - During paper trading, measure *actual* fill price vs. signal price. Feed that back into the backtest cost model.
 
 ## Related
+- [[Cost Model for the Engine]]: proposed default numbers
+- [[Fees and Regulatory Costs]] · [[Spreads Slippage and Market Impact]] · [[Auctions and Order Timing]]
 - [[Market Microstructure Basics]]
 - [[Expectancy and Performance Metrics]]
 

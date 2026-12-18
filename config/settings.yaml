@@ -26,3 +26,6 @@ risk:
   max_total_drawdown_pct: 15.0       # placeholder, halts system when breached
   max_open_positions: 5              # placeholder
   max_trades_per_day: 10             # placeholder
+
+day_trading:
+  force_close_before_session_end: false
