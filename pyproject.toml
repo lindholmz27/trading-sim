@@ -6,7 +6,12 @@ authors = [
     { name = "Zach Lindholm", email = "lindholmz27@gmail.com" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "pandas>=3.1.2",
+    "pyyaml>=6.0.5",
+]
 
 [project.scripts]
 tradesim = "tradesim.cli:main"
